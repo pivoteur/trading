@@ -4,8 +4,8 @@ use book::err_utils::ErrStr;
 use libs::types::{ comps::Composition, pools::Pool, quotes::Quotes };
 use crate::types::wallets::Wallet;
 
-pub async fn fetch_pool_balances(wallet: &Box<dyn Wallet>, quotes: &Quotes,
-                                 date: &NaiveDate, pool: &Pool)
+pub async fn fetch_pool_balances<W: Wallet>(wallet: &W, quotes: &Quotes,
+                                            date: &NaiveDate, pool: &Pool)
       -> ErrStr<Composition> {
    let balances = wallet.balances(date).await?;
    balances.as_composition(wallet.blockchain(), pool, quotes)

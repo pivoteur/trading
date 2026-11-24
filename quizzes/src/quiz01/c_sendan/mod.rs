@@ -8,11 +8,8 @@ use book::{
 };
 use libs::types::blockchains::{ Blockchain, Blockchain::AVALANCHE };
 use trading::{
-   types::{
-      modes::execution::{ Execution, Execution::LIVE },
-      wallets::Wallet
-   },
-   wallets::{ factory::connect_wallet, mock::mock_connection }
+   types::{ modes::execution::Execution, wallets::Wallet },
+   wallets::factory::connect_wallet
 };
 
 //======================================================
@@ -49,8 +46,8 @@ struct Args {
     keystore_path: String,
 
     /// Simulate the send without broadcasting a transaction
-    #[arg(long, default_value_t = LIVE)]
-    dry_run: Execution,
+    #[arg(long, default_value_t = false)]
+    dry_run: bool,
 
     /// Print verbose debug logging
     #[arg(short = 'd', long, default_value_t = true)]
@@ -67,12 +64,9 @@ pub async fn runoff_with_args() -> ErrStr<()> {
     let to = &args.to_address;
     let chain = &args.blockchain;
     let debug = args.debug;
-    let wallet = if args.dry_run == LIVE {
-       connect_wallet(chain, &args.wallet_address,
-                      &args.keystore_path, debug).await?
-    } else {
-       mock_connection(chain, debug).await?
-    };
+    let mode = Execution::from(args.dry_run);
+    let wallet = connect_wallet(chain, &args.wallet_address,
+                                &args.keystore_path, debug, mode).await?;
     runoff_continuation(&wallet, amount, &args.token, to).await
 }
 
@@ -100,6 +94,7 @@ mod functional_tests {
       blockchains::Blockchain::{ AVALANCHE, BINANCE },
       measurable::Measurable
    };
+   use trading::wallets::mock::mock_connection;
 
    const AVA: &Blockchain = &AVALANCHE;
    const BIN: &Blockchain = &BINANCE;

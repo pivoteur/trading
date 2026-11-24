@@ -9,11 +9,8 @@ use book::{
 };
 use libs::types::blockchains::{ Blockchain, Blockchain::AVALANCHE };
 use trading::{
-   types::{
-      modes::execution::{ Execution, Execution::LIVE },
-      wallets::Wallet
-   },
-   wallets::{ factory::connect_wallet, mock::mock_connection }
+   types::{ modes::execution::Execution, wallets::Wallet },
+   wallets::factory::connect_wallet
 };
 
 //=================================================================
@@ -68,13 +65,9 @@ pub async fn runoff_with_args() -> ErrStr<()> {
    let floor: f32 = args.floor.into();
    let chain = &args.blockchain;
    let debug = args.debug;
-   let dry_run = Execution::from(args.dry_run);
-   let wallet = if dry_run == LIVE {
-      connect_wallet(chain, &args.wallet_address,
-                     &args.keystore_path, debug).await?
-   } else {
-      mock_connection(chain, debug).await?
-   };
+   let mode = Execution::from(args.dry_run);
+   let wallet = connect_wallet(chain, &args.wallet_address,
+                               &args.keystore_path, debug, mode).await?;
    runoff_continuation(&wallet, &args.from_token, &args.to_token, amount,
                        floor, args.slippage_bps).await
 }
@@ -96,6 +89,7 @@ pub mod functional_test {
    use super::*;
    use paste::paste;
    use book::{ create_testing, utils::now };
+   use trading::wallets::mock::mock_connection;
 
    create_testing!("quiz01::d_ceap");
 

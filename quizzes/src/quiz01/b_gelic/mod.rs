@@ -8,7 +8,13 @@ use book::{
    err_utils::ErrStr
 };
 use libs::types::blockchains::{ Blockchain, Blockchain::AVALANCHE };
-use trading::{ types::wallets::Wallet, wallets::factory::connect_wallet };
+use trading::{
+   types::{
+      modes::execution::{ Execution::DRYRUN },
+      wallets::Wallet
+   },
+   wallets::factory::connect_wallet
+};
 
 //----- CLI -------------------------------------------------------
 
@@ -39,7 +45,7 @@ pub async fn runoff_with_args() -> ErrStr<()> {
     let mu_keystore = "xyz"; // we only read from this wallet, not write
     let wallet =
        connect_wallet(&args.blockchain, &args.wallet_address, mu_keystore,
-                      args.debug).await?;
+                      args.debug, DRYRUN).await?;
     runoff_continuation(&wallet, &args.date).await
 }
 

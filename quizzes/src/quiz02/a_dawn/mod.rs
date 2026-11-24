@@ -1,31 +1,31 @@
 use clap::Parser;
-use serde::{Deserialize, Serialize};
-use std::{ fs::{OpenOptions, File}, path::Path };
-use chrono::{ NaiveDate, NaiveDateTime };
-use uuid::Uuid;
+use chrono::NaiveDate;
 
 use book::{
    debug,
+   not_implemented,
    parse_args_add_banner,
    cli_utils::generate_banner,
-   csv_utils::{ parse_items, as_csv },
-   date_utils::today;
-   err_utils::{ ErrStr, err_or },
+   err_utils::ErrStr,
    file_utils::lines_from_file,
-   string_utils::{ UppercaseString, s }
+   string_utils::UppercaseString,
+   utils::get_env
 };
 
 use libs::{
+   fetchers::pivots::parse_pivots,
+   reports::print_tsv_table_d,
    types::{
       blockchains::{ Blockchain, Blockchain::AVALANCHE },
-      pools::Pool,
-      wallets::Wallet
-   },
-   wallets::{ factory::connect_wallet, mock::mock_connection }
+      measurable::Measurable,
+      pivots::opens::{ Pivot, pivot_assets },
+      quotes::Quotes
+   }
 };
 
 use trading::{
-   types::modes::execution::{ Execution, Execution::LIVE },
+   consts::COIN_GECKO_API_KEY,
+   types::{ modes::execution::Execution, wallets::{ Wallet, quotes } },
    wallets::factory::connect_wallet
 };
 
@@ -62,39 +62,65 @@ struct Cli {
     #[arg(long, default_value_t = false)] dry_run: bool,
 
    /// show debugging information
-   #[args(short, long, default_value_t = false)] debug: bool
+   #[arg(short, long, default_value_t = false)] debug: bool
 }
 
 pub async fn runoff_with_args() -> ErrStr<()> {
    let args = parse_args_add_banner!(Cli);
    let mode = Execution::from(args.dry_run);
-   let blockchain = &args,blockchain;
+   let blockchain = &args.blockchain;
    let wallet =
       connect_wallet(blockchain, &args.wallet, &args.keystore_path,
-                     args.debug, &mode).await?;
+                     args.debug, mode).await?;
    let auth = get_env(COIN_GECKO_API_KEY)?;
-   let quotes = quotes(&wallet, &auth).await?;
-   runoff_continuation(&wallet, &quotes, &args.blockchain, &args.date,
+   let quotes = quotes(wallet.as_ref(), &auth).await?;
+   runoff_continuation(&wallet, &quotes, 
                        &args.primary, args.amount, &args.pivot,
-                       args.debug).await
+                       &args.date, args.debug).await
 }
 
-async runoff_continuation(wallet: &Box<dyn Wallet>, quotes: &Quotes,
-                          blockchain: &Blockchain, date: &NaiveDate,
-                          primary: &str, amount: f32, pivot: &str,
-                          debug: bool) -> ErrStr<()> {
+fn committed(blk: &Blockchain, opens: &[Pivot], tok: &str) -> ErrStr<f32> {
+   let assets = pivot_assets(opens)?;
+   let mb_asset = assets.asset((blk.clone(), tok));
+   mb_asset.and_then(|a| Some(a.sz())).ok_or(format!("No balance for {tok}"))
+}
+
+fn open_new_pivots(tok: &str, committed: f32, amount: f32)
+      -> ErrStr<Vec<Pivot>> {
+   not_implemented!("open_new_pivots", tok, committed, amount)
+}
+
+async fn runoff_continuation(wallet: &Box<dyn Wallet>, quotes: &Quotes,
+                             primary: &str, amount: f32, pivot: &str,
+                             date: &NaiveDate, debug: bool) -> ErrStr<()> {
     debug!("runoff_continuation", debug);
     let balances = wallet.balances(date).await?;
+    let blockchain = wallet.blockchain();
     let pool = balances.pool(blockchain, primary, pivot, debug)?;
     let open_path = format!("data/open-pivots-{}.tsv", pool.file_name());
     let file = lines_from_file(&open_path)?;
-    let mut pivots = parse_items::<OpenPivotRow>(&file)?;
+    let aliases = &quotes.aliases;
+    let ((opens, closes), _dt) = parse_pivots(&pool, file, aliases, debug)?;
+    
 
     // 3 scenarii, in order:
     // 1. virtual pivot (let's make the rules for that)
     // 2. actual pivot (we have enough of primary)
     // 3. pass (no resources available)
-    
+
+    let assets_committed = committed(blockchain, &opens, primary)?;
+    let new_opens = open_new_pivots(primary, assets_committed, amount)?;
+    let mut new_pivots: Vec<Pivot> =
+       new_opens.into_iter()
+                .chain(opens.into_iter().chain(closes.into_iter()))
+                .collect();
+    new_pivots.sort_by(|a,b| a.index().cmp(&b.index()));
+    print_tsv_table_d(&format!("{pool} pivots"), &new_pivots, debug);
+    Ok(())
+}
+                
+/* AI code:
+
     let locked: f32 =
        open_pivots.iter()
                   .filter(|p| &p.token_out == primary && &p.closed_on == "PENDING")
@@ -145,3 +171,4 @@ async runoff_continuation(wallet: &Box<dyn Wallet>, quotes: &Quotes,
     write_csv_table(&open_path, &open_pivots)?;
     Ok(())
 }
+*/
