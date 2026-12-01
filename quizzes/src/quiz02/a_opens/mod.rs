@@ -1,11 +1,10 @@
-use chrono::NaiveDate;
-
 use clap::Parser;
 
 use book::{
    parse_args_add_banner,
    cli_utils::generate_banner,
    csv_utils::list_csv,
+   date_utils::Dttm,
    err_utils::ErrStr,
    file_utils::lines_from_file,
    string_utils::UppercaseString
@@ -17,7 +16,7 @@ use libs::{
 
 #[derive(Debug, Parser)]
 #[command(name="opens")]
-#[command(version="0.1.1")]
+#[command(version="0.2.0")]
 struct Args {
 
    /// token to pivot
@@ -30,7 +29,7 @@ struct Args {
    path: String,
 
    /// Date to analyze available assets
-   date: NaiveDate,
+   date: Dttm,
 
    /// Show debugging information
    #[arg(long, short, default_value_t=false)]

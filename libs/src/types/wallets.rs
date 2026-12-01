@@ -1,11 +1,11 @@
 use std::fmt;
 
 use async_trait::async_trait;
-use chrono::NaiveDate;
 
 use book::{
    debug,
    currency::usd::{ USD, mk_usd },
+   date_utils::Dttm,
    err_utils::ErrStr,
    string_utils::s,
    utils::get_env
@@ -37,7 +37,7 @@ pub trait Wallet: Sync {
       Ok(mk_usd(qt))
    }
 
-   async fn balances(&self, date: &NaiveDate) -> ErrStr<Assets> {
+   async fn balances(&self, date: &Dttm) -> ErrStr<Assets> {
       let chain = self.blockchain();
       let tokens = self.token_registry();
       let addy = self.wallet_address();
