@@ -1,11 +1,11 @@
 use clap::Parser;
-use chrono::NaiveDate;
 
 use book::{
    debug,
    not_implemented,
    parse_args_add_banner,
    cli_utils::generate_banner,
+   date_utils::Dttm,
    err_utils::ErrStr,
    file_utils::lines_from_file,
    string_utils::UppercaseString,
@@ -56,7 +56,7 @@ struct Cli {
 
    /// date to run open pivots
    #[arg(long, env = "LE_DATE")]
-   date: NaiveDate,
+   date: Dttm,
 
    /// dry-run or live
     #[arg(long, default_value_t = false)] dry_run: bool,
@@ -92,7 +92,7 @@ fn open_new_pivots(tok: &str, committed: f32, amount: f32)
 
 async fn runoff_continuation(wallet: &Box<dyn Wallet>, quotes: &Quotes,
                              primary: &str, amount: f32, pivot: &str,
-                             date: &NaiveDate, debug: bool) -> ErrStr<()> {
+                             date: &Dttm, debug: bool) -> ErrStr<()> {
     debug!("runoff_continuation", debug);
     let balances = wallet.balances(date).await?;
     let blockchain = wallet.blockchain();

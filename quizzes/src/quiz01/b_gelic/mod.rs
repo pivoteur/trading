@@ -1,10 +1,10 @@
-use chrono::NaiveDate;
 use clap::Parser;
 
 use book::{
    parse_args_add_banner,
    cli_utils::generate_banner,
    csv_utils::list_csv,
+   date_utils::Dttm,
    err_utils::ErrStr
 };
 use libs::types::blockchains::{ Blockchain, Blockchain::AVALANCHE };
@@ -20,14 +20,14 @@ use trading::{
 
 #[derive(Debug, Parser)]
 #[command(name = "gelic")]
-#[command(version = "1.3.4")]
+#[command(version = "1.4.0")]
 struct Args {
     /// The wallet to read. Required -- no env fallback.
     wallet_address: String,
 
     /// date for which we get the wallet balances
     #[arg(long, env = "LE_DATE")]
-    date: NaiveDate,
+    date: Dttm,
 
     /// Which chain's data/{blockchain}.toml to load.
     #[arg(long, default_value_t = AVALANCHE)]
@@ -49,7 +49,7 @@ pub async fn runoff_with_args() -> ErrStr<()> {
     runoff_continuation(&wallet, &args.date).await
 }
 
-async fn runoff_continuation(wallet: &Box<dyn Wallet>, date: &NaiveDate)
+async fn runoff_continuation(wallet: &Box<dyn Wallet>, date: &Dttm)
       -> ErrStr<()> {
    let balances = wallet.balances(date).await?;
    println!("{}", list_csv(&[balances], true));
@@ -71,13 +71,13 @@ pub mod functional_tests {
 
     run!("gelic_avalanche", {
         let wallet = now(mock_connection(&AVALANCHE, true))?;
-        let yday = &yesterday();
+        let yday = &Dttm::from(yesterday());
         now(runoff_continuation(&wallet, yday))?
     });
 
     run!("gelic_binance", {
         let wallet = now(mock_connection(&BINANCE, true))?;
-        let yday = &yesterday();
+        let yday = &Dttm::from(yesterday());
         now(runoff_continuation(&wallet, yday))?
     });
 }

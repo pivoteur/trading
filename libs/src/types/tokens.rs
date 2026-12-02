@@ -1,11 +1,10 @@
 use std::collections::HashMap;
 
-use chrono::NaiveDate;
-
 use serde::{ Deserialize, Serialize };
 
 use book::{
    csv_utils::{ CsvWriter, CsvHeader, as_csv },
+   date_utils::Dttm,
    err_utils::ErrStr,
    string_utils::s,
    types::values::Value
@@ -52,7 +51,7 @@ impl TokenRegistry {
           .map(|(tok, entry)| (entry.api_id.to_string(), mk_token(tok)))
           .collect()
    }
-   pub async fn fetch_quotes(&self, auth: &str, date: &NaiveDate)
+   pub async fn fetch_quotes(&self, auth: &str, date: &Dttm)
          -> ErrStr<Quotes> {
       let dict = self.as_quote_dict();
       let raw_prices = fetch_prices(auth, &dict).await?;
@@ -124,7 +123,7 @@ mod sample_data {
    pub async fn quotes_report(blockchain: &str, reg: &TokenRegistry)
          -> ErrStr<String> {
       let auth = get_env(COIN_GECKO_API_KEY)?;
-      let quotes = reg.fetch_quotes(&auth, &yesterday()).await?;
+      let quotes = reg.fetch_quotes(&auth, &yesterday().into()).await?;
       Ok(format!("{blockchain} quotes:\n\n{}", list_csv(&[quotes], true)))
    }
 }
