@@ -1,19 +1,22 @@
 use std::{ collections::HashMap, sync::LazyLock };
 
-use chrono::{ NaiveDateTime, NaiveDate, Utc };
 use serde::{ Serialize, Deserialize };
 use tokio::sync::RwLock;
 
 use libs::types::{ blockchains::Blockchain, quotes::Quotes };
 use super::tokens::TokenRegistry;
-use book::{ debug, err_utils::ErrStr };
+use book::{
+   debug,
+   date_utils::{ Dttm, now },
+   err_utils::ErrStr
+};
 
 const FLUSH: i64 = 5 * 60;  // 5 minutes
 const QUOTES_DIR: &'static str = "data/quotes";
 
 #[derive(Clone,Serialize,Deserialize)]
 pub struct ActiveQuotes {
-   last_updated: NaiveDateTime,
+   last_updated: Dttm,
    quotes: Quotes
 }
 
@@ -30,7 +33,7 @@ pub async fn fetch_active_quotes(registry: &TokenRegistry,
 // Production function uses the global memory cache + "data/" dir
 async fn get_active_quotes<F>(chain: &Blockchain, fetcher: F, debug: bool)
       -> ErrStr<Quotes>
-  where F: AsyncFnOnce(&NaiveDate) -> ErrStr<Quotes> {
+  where F: AsyncFnOnce(&Dttm) -> ErrStr<Quotes> {
    get_or_fetch_quotes(&QUOTE_CACHE, chain, FLUSH, Path::new(QUOTES_DIR),
                        fetcher, debug).await
 }
@@ -78,17 +81,17 @@ async fn get_or_fetch_quotes<F>(
     data_dir: &Path,
     fetcher: F, debug: bool) -> ErrStr<Quotes>
    where
-      F: AsyncFnOnce(&NaiveDate) -> ErrStr<Quotes> {
+      F: AsyncFnOnce(&Dttm) -> ErrStr<Quotes> {
    debug!("get_or_fetch_quotes", debug);
 
-    let now = Utc::now().naive_utc();
+    let ima = now();
 
     // 1. Memory check
     {
       log!("memory check");
         let cache = cache_lock.read().await;
         if let Some(entry) = cache.get(chain) {
-            if (now - entry.last_updated).num_seconds() <= flush_seconds {
+            if (ima - entry.last_updated).num_seconds() <= flush_seconds {
                 return Ok(entry.quotes.clone());
             }
         }
@@ -101,7 +104,7 @@ async fn get_or_fetch_quotes<F>(
     log!("double-mem-check");
 
     if let Some(entry) = cache.get(chain) {
-        if (now - entry.last_updated).num_seconds() <= flush_seconds {
+        if (ima - entry.last_updated).num_seconds() <= flush_seconds {
             return Ok(entry.quotes.clone());
         }
     }
@@ -111,7 +114,7 @@ async fn get_or_fetch_quotes<F>(
     log!("disk-check");
 
     if let Some(disk_entry) = load_from_disk(data_dir, chain, debug) {
-        if (now - disk_entry.last_updated).num_seconds() <= flush_seconds {
+        if (ima - disk_entry.last_updated).num_seconds() <= flush_seconds {
             let quotes = disk_entry.quotes.clone();
             cache.insert(chain.clone(), disk_entry);
             return Ok(quotes);
@@ -121,9 +124,9 @@ async fn get_or_fetch_quotes<F>(
     // 3. API check
 
     log!("coin-gecko fetch");
-    let now = Utc::now().naive_utc();
-    let fresh_quotes = fetcher(&now.date()).await?;
-    let entr = ActiveQuotes { last_updated: now, quotes: fresh_quotes.clone() };
+    let ima = now();
+    let fresh_quotes = fetcher(&ima).await?;
+    let entr = ActiveQuotes { last_updated: ima, quotes: fresh_quotes.clone() };
 
     save_to_disk(data_dir, &chain, &entr, debug);
     cache.insert(chain.clone(), entr);
@@ -161,7 +164,7 @@ mod functional_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::Duration;
+    use chrono::TimeDelta;
     use std::sync::{ atomic::{AtomicUsize, Ordering}, Arc };
     use tempfile::tempdir;
     use libs::types::quotes::sample_data::sample_quotes_maker;
@@ -219,7 +222,7 @@ mod tests {
         cache.write().await.insert(
             chain.clone(),
             ActiveQuotes {
-                last_updated: Utc::now().naive_utc(),
+                last_updated: now(),
                 quotes: expected.clone(),
             },
         );
@@ -252,7 +255,7 @@ mod tests {
 
         // Pre-populate valid JSON on disk
         let disk_entry = ActiveQuotes {
-            last_updated: Utc::now().naive_utc(),
+            last_updated: now(),
             quotes: expected.clone(),
         };
         save_to_disk(dir.path(), &chain, &disk_entry, false);
@@ -282,7 +285,7 @@ mod tests {
         let chain = sample_chain();
 
         let stale = ActiveQuotes {
-            last_updated: Utc::now().naive_utc() - Duration::seconds(400),
+            last_updated: now() - TimeDelta::seconds(400),
             quotes: make_quotes(100.0),
         };
 
@@ -342,7 +345,7 @@ mod tests {
 
         let stale_quotes = make_quotes(100.0);
         let stale = ActiveQuotes {
-            last_updated: Utc::now().naive_utc() - Duration::seconds(400),
+            last_updated: now() - TimeDelta::seconds(400),
             quotes: stale_quotes.clone(),
         };
         cache.write().await.insert(chain.clone(), stale);

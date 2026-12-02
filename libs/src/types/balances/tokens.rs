@@ -1,8 +1,11 @@
-use chrono::NaiveDate;
 use serde::Serialize;
 use serde_with::{ serde_as, DisplayFromStr };
 
-use book::{ currency::usd::{ USD, mk_usd }, string_utils::s };
+use book::{
+   currency::usd::{ USD, mk_usd },
+   date_utils::Dttm,
+   string_utils::s
+};
 use libs::{
    collections::assets::{ Assets, from_coins },
    types::{ blockchains::Blockchain, tokens::coins::{ Coin, mk_coin } }
@@ -27,14 +30,14 @@ pub fn mk_token_balance(tok: &str, quote: USD, amount: f32) -> TokenBalance {
 }   
 
 impl TokenBalance {
-   pub fn as_coin(&self, blockchain: &Blockchain, date: &NaiveDate) -> Coin {
+   pub fn as_coin(&self, blockchain: &Blockchain, date: &Dttm) -> Coin {
       mk_coin(&(blockchain.clone(), self.token.clone()),
               self.amount, &self.quote, date)
    }
 }
 
 pub fn as_assets(balances: &[TokenBalance], blockchain: &Blockchain,
-                 date: &NaiveDate) -> Assets {
+                 date: &Dttm) -> Assets {
    let coins: Vec<Coin> =
       balances.iter().map(|bal| bal.as_coin(blockchain, date)).collect();
    from_coins(&coins)

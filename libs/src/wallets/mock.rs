@@ -1,7 +1,6 @@
 use std::fmt;
 
 use async_trait::async_trait;
-use chrono::NaiveDate;
 
 use crate::{
    implementation::fetchers::tokens::fetch_token_registry,
@@ -17,6 +16,7 @@ use book::{
    debug,
    not_implemented,
    currency::usd::mk_usd,
+   date_utils::Dttm,
    err_utils::ErrStr,
    string_utils::s
 };
@@ -37,7 +37,7 @@ pub struct MockWallet {
 
 #[async_trait(?Send)]
 impl Wallet for MockWallet {
-   async fn balances(&self, date: &NaiveDate) -> ErrStr<Assets> {
+   async fn balances(&self, date: &Dttm) -> ErrStr<Assets> {
       let (token, price) = (self.blockchain.protocol_token(),
             if self.blockchain == AVALANCHE { 11.11 } else { 767.32 });
       let balances = [mk_token_balance("BTC", mk_usd(83456.0), 1.0),
@@ -107,13 +107,13 @@ mod functional_tests {
    });
    run!("balances_avalanche", " (mock)", {
       let wallet = now(mock_connection(&AVALANCHE, true))?;
-      let yday = &yesterday();
+      let yday = &Dttm::from(yesterday());
       let balances = now(wallet.balances(yday))?;
       println!("Avalanche Wallet balances:\n{}", list_csv(&[balances], true));
    });
    run!("balances_binance", " (mock)", {
       let wallet = now(mock_connection(&BINANCE, true))?;
-      let yday = &yesterday();
+      let yday = &Dttm::from(yesterday());
       let balances = now(wallet.balances(yday))?;
       println!("Binance Wallet balances:\n{}", list_csv(&[balances], true));
    });
