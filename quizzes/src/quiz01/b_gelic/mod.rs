@@ -8,13 +8,16 @@ use book::{
    err_utils::ErrStr
 };
 use libs::types::blockchains::{ Blockchain, Blockchain::AVALANCHE };
-use trading::{ types::wallets::Wallet, wallets::factory::connect_wallet };
+use trading::{
+   types::{ modes::execution::Execution::LIVE, wallets::Wallet },
+   wallets::factory::connect_wallet
+};
 
 //----- CLI -------------------------------------------------------
 
 #[derive(Debug, Parser)]
 #[command(name = "gelic")]
-#[command(version = "1.4.0")]
+#[command(version = "1.4.1")]
 struct Args {
     /// The wallet to read. Required -- no env fallback.
     wallet_address: String,
@@ -36,10 +39,9 @@ struct Args {
 
 pub async fn runoff_with_args() -> ErrStr<()> {
     let args = parse_args_add_banner!(Args);
-    let mu_keystore = "xyz"; // we only read from this wallet, not write
-    let wallet =
-       connect_wallet(&args.blockchain, &args.wallet_address, mu_keystore,
-                      args.debug).await?;
+    let faux_keystore = "xyz";
+    let wallet = connect_wallet(&args.blockchain, &args.wallet_address,
+                                faux_keystore,  args.debug, LIVE).await?;
     runoff_continuation(&wallet, &args.date).await
 }
 
@@ -63,15 +65,11 @@ pub mod functional_tests {
 
     create_testing!("quiz01::b_gelic");
 
-    run!("gelic_avalanche", {
-        let wallet = now(mock_connection(&AVALANCHE, true))?;
+    async fn run_gelic(blk: &Blockchain) -> ErrStr<()> {
+        let wallet = mock_connection(blk, true).await?;
         let yday = &Dttm::from(yesterday());
-        now(runoff_continuation(&wallet, yday))?
-    });
-
-    run!("gelic_binance", {
-        let wallet = now(mock_connection(&BINANCE, true))?;
-        let yday = &Dttm::from(yesterday());
-        now(runoff_continuation(&wallet, yday))?
-    });
+        runoff_continuation(&wallet, yday).await
+    }
+    run!("gelic_avalanche", now(run_gelic(&AVALANCHE)));
+    run!("gelic_binance", now(run_gelic(&BINANCE)));
 }

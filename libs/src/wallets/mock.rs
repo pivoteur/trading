@@ -64,9 +64,7 @@ impl Wallet for MockWallet {
    fn keystore_path(&self) -> &str { not_implemented!("keystore_path") }
    fn wallet_address(&self) -> &str { "0xmock_address" }
    fn debug(&self) -> bool { self.debug }
-   fn token_registry(&self) -> &TokenRegistry {
-      &self.tokens
-   }
+   fn token_registry(&self) -> &TokenRegistry { &self.tokens }
    fn mode(&self) -> String { s("DRY-RUN") }
    fn fmt_wallet(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
       // You can use the concrete type's format logic here
