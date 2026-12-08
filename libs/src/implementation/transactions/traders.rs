@@ -95,7 +95,7 @@ pub async fn trade(blockchain: &Blockchain, addy: &str,
 fn debug_trade_result(tx: Option<&str>, kind: &str, from: &str, to: &str,
                       amount: f32, swap: f32, min_floor: f32,
                       debug: bool) -> String {
-   debug!("attempt_trade_with_actual_amount", debug);
+   debug!("debug_trade_result", debug);
    let trade = format!("Trade {from} -> {to}");
    let mb_tx = tx.and_then(|t| Some(format!("tx {t}"))).unwrap_or_default();
    let swap = format!("swap {amount:.4} -> {:.4}", swap);

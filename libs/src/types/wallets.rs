@@ -38,9 +38,9 @@ pub trait Wallet: Sync {
    }
 
    async fn balances(&self, date: &Dttm) -> ErrStr<Assets> {
+      let addy = self.wallet_address();
       let chain = self.blockchain();
       let tokens = self.token_registry();
-      let addy = self.wallet_address();
       let debug = self.debug();
       let bals = fetch_wallet_balances(chain, tokens, addy, debug).await?;
       Ok(as_assets(&bals, chain, date))

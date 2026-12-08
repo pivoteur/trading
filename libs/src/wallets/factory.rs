@@ -8,7 +8,7 @@ use libs::types::blockchains::{
 use super::{
    avalanche::mk_connection_to_avalanche,
    binance::mk_connection_to_binance,
-   mock::mock_connection
+   read_only::read_only_wallet
 };
 
 use crate::{
@@ -23,7 +23,7 @@ pub async fn connect_wallet(blockchain: &Blockchain, wallet_address: &str,
                             keystore_path: &str, debug: bool,
                             dry_run: Execution) -> ErrStr<Box<dyn Wallet>> {
    if dry_run == DRYRUN {
-      mock_connection(blockchain, debug).await
+      read_only_wallet(blockchain, wallet_address, debug).await
    } else {
       do_connect_wallet(blockchain, wallet_address, keystore_path, debug).await
    }
@@ -61,7 +61,7 @@ mod functional_tests {
       println!("Connected Avalanche wallet:\n\n{wallet}");
    });
 
-   run!("mock_avax_wallet", {
+   run!("read_only_avax_wallet", {
       let wallet =
          now(connect_wallet(&AVALANCHE, "0x123", "abc", true, DRYRUN))?;
       println!("Connected Avalanche wallet:\n\n{wallet}");
