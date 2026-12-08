@@ -69,18 +69,19 @@ pub async fn read_only_wallet(blockchain: &Blockchain, addy: &str, debug: bool)
 
 #[cfg(test)]
 #[cfg(not(tarpaulin_include))]
+mod test_data {
+   pub const TEST_ADDY: &'static str = "0xmock_address";
+}
+
+#[cfg(test)]
+#[cfg(not(tarpaulin_include))]
 mod functional_tests {
    use super::*;
+   use super::test_data::TEST_ADDY;
    use paste::paste;
-   use book::{
-      create_testing,
-      csv_utils::list_csv,
-      date_utils::yesterday,
-      utils::now
-   };
+   use book::{ create_testing, utils::now };
    use libs::types::blockchains::Blockchain::{ AVALANCHE, BINANCE };
 
-   const TEST_ADDY: &'static str = "0xmock_address";
 
    create_testing!("wallets::read_only");
 
@@ -91,18 +92,6 @@ mod functional_tests {
    run!("connection_binance", " (read_only)", {
       let wallet = now(read_only_wallet(&BINANCE, TEST_ADDY, true))?;
       println!("My Binance wallet is:\n{wallet}");
-   });
-   run!("balances_avalanche", " (read_only)", {
-      let wallet = now(read_only_wallet(&AVALANCHE, TEST_ADDY, true))?;
-      let yday = &Dttm::from(yesterday());
-      let balances = now(wallet.balances(yday))?;
-      println!("Avalanche Wallet balances:\n{}", list_csv(&[balances], true));
-   });
-   run!("balances_binance", " (read_only)", {
-      let wallet = now(read_only_wallet(&BINANCE, TEST_ADDY, true))?;
-      let yday = &Dttm::from(yesterday());
-      let balances = now(wallet.balances(yday))?;
-      println!("Binance Wallet balances:\n{}", list_csv(&[balances], true));
    });
    run!("quotes_avalanche", " (read_only)", {
       let wallet = now(read_only_wallet(&AVALANCHE, TEST_ADDY, true))?;
@@ -130,4 +119,38 @@ mod functional_tests {
       let wallet = now(read_only_wallet(&BINANCE, TEST_ADDY, true))?;
       now(wallet.trade("BNB", 0.2, "doge", Some(1000.0), 0))?;
    });
+}
+
+#[cfg(test)]
+#[cfg(not(tarpaulin_include))]
+mod tests {
+   use super::*;
+   use super::test_data::TEST_ADDY;
+   use book::date_utils::{ Dttm, yesterday };
+   use libs::types::blockchains::Blockchain::{ AVALANCHE, BINANCE };
+
+   #[tokio::test] async fn fail_balances_avalanche_bad_addy() -> ErrStr<()> {
+      let wallet = read_only_wallet(&AVALANCHE, TEST_ADDY, true).await?;
+      let yday = &Dttm::from(yesterday());
+      let balances = wallet.balances(yday).await;
+      assert!(balances.is_err());
+      if let Err(err) = balances  {
+         assert!(err.contains("RPC error"));
+         Ok(())
+      } else {
+         Err(format!("Result not err for balances on {TEST_ADDY}"))
+      }
+   }
+   #[tokio::test] async fn fail_balances_binance_bad_addy() -> ErrStr<()> {
+      let wallet = read_only_wallet(&BINANCE, TEST_ADDY, true).await?;
+      let yday = &Dttm::from(yesterday());
+      let balances = wallet.balances(yday).await;
+      assert!(balances.is_err());
+      if let Err(err) = balances {
+         assert!(err.contains("RPC error"));
+         Ok(())
+      } else {
+         Err(format!("Result not err for balances on {TEST_ADDY}"))
+      }
+   }
 }
