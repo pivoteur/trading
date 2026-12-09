@@ -20,7 +20,7 @@ use trading::{
 /// `sendan avalanche 1100 UNDEAD 0x12345...`. No pivots, no replayed
 /// state: every invocation is a single, independent send.
 #[derive(Debug, Parser)]
-#[command(name = "sendan", version = "1.4.1")]
+#[command(name = "sendan", version = "1.4.2")]
 struct Args {
     /// ERC-20 token symbol to send; must have an address entry in 
     ///the <blockchain>.toml's file. e.g. `UNDEAD`
@@ -95,7 +95,7 @@ mod functional_tests {
       blockchains::Blockchain::{ AVALANCHE, BINANCE },
       measurable::Measurable
    };
-   use trading::wallets::mock::mock_connection;
+   use trading::wallets::test::test_wallet::test_connection;
 
    const AVA: &Blockchain = &AVALANCHE;
    const BIN: &Blockchain = &BINANCE;
@@ -103,7 +103,7 @@ mod functional_tests {
    create_testing!("quiz01::c_sendan");
 
    async fn sender(blockchain: &Blockchain, symbol: &str) -> ErrStr<()> {
-      let wallet = mock_connection(blockchain, true).await?;
+      let wallet = test_connection(blockchain, true).await?;
       let yday = &Dttm::from(yesterday());
       let balances = wallet.balances(yday).await?;
       let token = balances.asset((blockchain.clone(), symbol));

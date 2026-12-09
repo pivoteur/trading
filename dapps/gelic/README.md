@@ -22,6 +22,7 @@ gelic 0x123abc69 --blockchain binance
 
 ## Revisions
 
+* 1.5.0, 2026-12-08: switch to read_only_wallet to fetch balances
 * 1.4.1, 2026-12-02: using factory to deliver wallet-connection
 * 1.4.0, 2026-11-30: Dttm-type represents dates
 * 1.3.4, 2026-10-20: `mock_wallet` is now `async`

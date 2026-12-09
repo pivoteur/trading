@@ -20,7 +20,7 @@ use trading::{
 
 #[derive(Debug, Parser)]
 #[command(name = "ceap")]
-#[command(version = "1.3.0")]
+#[command(version = "1.3.1")]
 struct Args {
     /// trading from this token
     from_token: UppercaseString,
@@ -90,13 +90,13 @@ pub mod functional_test {
    use super::*;
    use paste::paste;
    use book::{ create_testing, utils::now };
-   use trading::wallets::mock::mock_connection;
+   use trading::wallets::test::test_wallet::test_connection;
 
    create_testing!("quiz01::d_ceap");
 
    run!("ceap", {
       let ava = &AVALANCHE;
-      let wallet = now(mock_connection(ava, true))?;
+      let wallet = now(test_connection(ava, true))?;
       now(runoff_continuation(&wallet, "BTC", "ETH", 1.0, 16.0, 200))?;
    });
 }

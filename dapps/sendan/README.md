@@ -62,6 +62,7 @@ send to record.
 
 ## Revisions
 
+* 1.4.2, 2026-12-08: using `test_connection` for test-wallet
 * 1.4.1, 2026-12-02: Integrating Execution-mode into factory-connector
 * 1.4.0, 2026-11-30: Dttm-type represents dates
 * 1.3.3, 2026-10-20: `mock_wallet` is now `async`
