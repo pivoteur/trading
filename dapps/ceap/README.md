@@ -74,6 +74,11 @@ When `--dry-run` selected  nothing moves
 
 ## Revision history
 
+* 1.3.2, 2026-12-09: `debug_trade` was called as `NOT CLEARED`, regardless of
+the trade-result; an `ok_or_else` (deferred execution) resolved this issue.
+* 1.3.1, 2026-12-08: using `test_connection` for test wallet
+* 1.3.0, 2026-12-02: Dttm- and Execution-handling
+* 1.2.4, 2026-11-01: Execution-mode reified from bool
 * 1.2.3, 2026-10-22: Handle native token swaps in library code
 * 1.2.2, 2026-10-20: show what would be the trade-amounts, even during `DRYRUN`;
 `mock_wallet` is now `async`

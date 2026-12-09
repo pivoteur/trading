@@ -8,11 +8,8 @@ use book::{
 };
 use libs::types::blockchains::{ Blockchain, Blockchain::AVALANCHE };
 use trading::{
-   types::{
-      modes::execution::{ Execution, Execution::LIVE },
-      wallets::Wallet
-   },
-   wallets::{ factory::connect_wallet, mock::mock_connection }
+   types::{ modes::execution::Execution, wallets::Wallet },
+   wallets::factory::connect_wallet
 };
 
 //======================================================
@@ -23,7 +20,7 @@ use trading::{
 /// `sendan avalanche 1100 UNDEAD 0x12345...`. No pivots, no replayed
 /// state: every invocation is a single, independent send.
 #[derive(Debug, Parser)]
-#[command(name = "sendan", version = "1.4.0")]
+#[command(name = "sendan", version = "1.4.2")]
 struct Args {
     /// ERC-20 token symbol to send; must have an address entry in 
     ///the <blockchain>.toml's file. e.g. `UNDEAD`
@@ -49,8 +46,8 @@ struct Args {
     keystore_path: String,
 
     /// Simulate the send without broadcasting a transaction
-    #[arg(long, default_value_t = LIVE)]
-    dry_run: Execution,
+    #[arg(long, default_value_t = false)]
+    dry_run: bool,
 
     /// Print verbose debug logging
     #[arg(short = 'd', long, default_value_t = true)]
@@ -67,12 +64,10 @@ pub async fn runoff_with_args() -> ErrStr<()> {
     let to = &args.to_address;
     let chain = &args.blockchain;
     let debug = args.debug;
-    let wallet = if args.dry_run == LIVE {
+    let mode = Execution::from(args.dry_run);
+    let wallet =
        connect_wallet(chain, &args.wallet_address,
-                      &args.keystore_path, debug).await?
-    } else {
-       mock_connection(chain, debug).await?
-    };
+                      &args.keystore_path, debug, mode).await?;
     runoff_continuation(&wallet, amount, &args.token, to).await
 }
 
@@ -100,6 +95,7 @@ mod functional_tests {
       blockchains::Blockchain::{ AVALANCHE, BINANCE },
       measurable::Measurable
    };
+   use trading::wallets::test::test_wallet::test_connection;
 
    const AVA: &Blockchain = &AVALANCHE;
    const BIN: &Blockchain = &BINANCE;
@@ -107,7 +103,7 @@ mod functional_tests {
    create_testing!("quiz01::c_sendan");
 
    async fn sender(blockchain: &Blockchain, symbol: &str) -> ErrStr<()> {
-      let wallet = mock_connection(blockchain, true).await?;
+      let wallet = test_connection(blockchain, true).await?;
       let yday = &Dttm::from(yesterday());
       let balances = wallet.balances(yday).await?;
       let token = balances.asset((blockchain.clone(), symbol));
