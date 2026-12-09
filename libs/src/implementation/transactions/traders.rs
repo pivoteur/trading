@@ -61,11 +61,15 @@ async fn query_swap(blockchain: &Blockchain, registry: &TokenRegistry,
 pub async fn check_floor(blockchain: &Blockchain, registry: &TokenRegistry,
                          from: &str, to: &str, amount: f32, min_floor: f32,
                          slippage_bps: u16, debug: bool) -> ErrStr<f32> {
+    debug!("check_floor", debug);
     let guaranteed_floor = slippage_adjusted_floor(min_floor, slippage_bps);
+    log!("guaranteed_floor: {}", guaranteed_floor);
     let swap = query_swap(blockchain, registry, from, to, amount, debug).await?;
-    pred(swap > guaranteed_floor, swap)
-        .ok_or(debug_trade_result(None, "NOT CLEARED", from, to, amount,
-                                  swap, min_floor, debug))
+    log!("swap: {}", swap);
+    let pre = pred(swap > guaranteed_floor, swap);
+    log!("do_swap?: {:?}", pre);
+    pre.ok_or_else(|| debug_trade_result(None, "NOT CLEARED", from, to, amount,
+                                         swap, min_floor, debug))
 }
 
 pub async fn trade(blockchain: &Blockchain, addy: &str,
@@ -93,7 +97,7 @@ pub async fn trade(blockchain: &Blockchain, addy: &str,
 fn debug_trade_result(tx: Option<&str>, kind: &str, from: &str, to: &str,
                       amount: f32, swap: f32, min_floor: f32,
                       debug: bool) -> String {
-   debug!("attempt_trade_with_actual_amount", debug);
+   debug!("debug_trade_result", debug);
    let trade = format!("Trade {from} -> {to}");
    let mb_tx = tx.and_then(|t| Some(format!("tx {t}"))).unwrap_or_default();
    let swap = format!("swap {amount:.4} -> {:.4}", swap);

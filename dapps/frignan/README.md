@@ -30,6 +30,7 @@ listing each token's address and decimals.
 
 ## Revisions
 
+* 1.4.0, 2026-12-08: `read_only_wallet` to fetch quotes
 * 1.3.6, 2026-10-20: `mock_wallet` is now `async`
 * 1.3.5, 2026-10-12: libs refactor and testing
 * 1.3.4, 2026-10-11: made libs implementation-work opaque

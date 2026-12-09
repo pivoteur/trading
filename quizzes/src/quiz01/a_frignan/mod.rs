@@ -1,4 +1,4 @@
-use trading::{ types::wallets::Wallet, wallets::mock::mock_connection };
+use trading::{ types::wallets::Wallet, wallets::read_only::read_only_wallet };
 use book::{
    parse_args_add_banner,
    cli_utils::generate_banner,
@@ -13,7 +13,7 @@ use libs::types::blockchains::{ Blockchain, Blockchain::AVALANCHE };
 //========================================================
 #[derive(Debug, Parser)]
 #[command(name = "frignan")]
-#[command(version = "1.3.6")]
+#[command(version = "1.4.0")]
 struct Args {
     /// The token you want to see the current price of.
     token: UppercaseString,
@@ -29,7 +29,8 @@ struct Args {
 
 pub async fn runoff_with_args() -> ErrStr<()> {
   let args = parse_args_add_banner!(Args);
-  let wallet = mock_connection(&args.blockchain, args.debug).await?;
+  let wallet =
+     read_only_wallet(&args.blockchain, "no_address", args.debug).await?;
   runoff_continuation(&wallet, &args.token).await
 }
 
@@ -50,36 +51,37 @@ pub mod functional_test {
     use paste::paste;
     use book::{ create_testing, utils::now };
     use libs::types::blockchains::Blockchain::BINANCE;
+    use trading::wallets::test::test_wallet::test_connection;
 
     create_testing!("quiz01::a_frignan");
 
     run!("btc", {
-        let wallet = now(mock_connection(&AVALANCHE, true))?;
+        let wallet = now(test_connection(&AVALANCHE, true))?;
         now(runoff_continuation(&wallet, "BTC"))?
     });
 
     run!("undead", {
-        let wallet = now(mock_connection(&AVALANCHE, false))?;
+        let wallet = now(test_connection(&AVALANCHE, false))?;
         now(runoff_continuation(&wallet, "UNDEAD"))?
     });
 
     run!("bnb", {
-        let wallet = now(mock_connection(&BINANCE, true))?;
+        let wallet = now(test_connection(&BINANCE, true))?;
         now(runoff_continuation(&wallet, "BNB"))?
     });
 
     run!("doge", {
-        let wallet = now(mock_connection(&BINANCE, true))?;
+        let wallet = now(test_connection(&BINANCE, true))?;
         now(runoff_continuation(&wallet, "DOGE"))?
     });
 
     run!("ltc", {
-        let wallet = now(mock_connection(&BINANCE, true))?;
+        let wallet = now(test_connection(&BINANCE, true))?;
         now(runoff_continuation(&wallet, "ltc"))?
     });
 
     run!("link", {
-        let wallet = now(mock_connection(&BINANCE, true))?;
+        let wallet = now(test_connection(&BINANCE, true))?;
         now(runoff_continuation(&wallet, "link"))?
     });
 }
