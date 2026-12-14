@@ -2,7 +2,6 @@ use clap::Parser;
 
 use book::{
    debug,
-   not_implemented,
    parse_args_add_banner,
    cli_utils::generate_banner,
    date_utils::Dttm,
@@ -14,11 +13,11 @@ use book::{
 
 use libs::{
    fetchers::pivots::parse_pivots,
+   processors::pivots::opens{ committed, open_new_pivots },
    reports::print_tsv_table_d,
    types::{
       blockchains::{ Blockchain, Blockchain::AVALANCHE },
-      measurable::Measurable,
-      pivots::opens::{ Pivot, pivot_assets },
+      pivots::opens::Pivot,
       quotes::Quotes
    }
 };
@@ -79,18 +78,7 @@ pub async fn runoff_with_args() -> ErrStr<()> {
                        &args.date, args.debug).await
 }
 
-fn committed(blk: &Blockchain, opens: &[Pivot], tok: &str) -> ErrStr<f32> {
-   let assets = pivot_assets(opens)?;
-   let mb_asset = assets.asset((blk.clone(), tok));
-   mb_asset.and_then(|a| Some(a.sz())).ok_or(format!("No balance for {tok}"))
-}
-
-fn open_new_pivots(tok: &str, committed: f32, amount: f32)
-      -> ErrStr<Vec<Pivot>> {
-   not_implemented!("open_new_pivots", tok, committed, amount)
-}
-
-async fn runoff_continuation(wallet: &Box<dyn Wallet>, quotes: &Quotes,
+async fn runoff_continuation<W: Wallet>(wallet: &W, quotes: &Quotes,
                              primary: &str, amount: f32, pivot: &str,
                              date: &Dttm, debug: bool) -> ErrStr<()> {
     debug!("runoff_continuation", debug);
